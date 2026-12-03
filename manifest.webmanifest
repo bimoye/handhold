@@ -1,0 +1,15 @@
+{
+  "name": "Handhold",
+  "short_name": "Handhold",
+  "description": "A hand to hold through the day: plans, check-ins and calm-down tools.",
+  "start_url": "app.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf8f3",
+  "theme_color": "#1d3f44",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

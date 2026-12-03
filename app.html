@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Handhold</title>
+<meta name="description" content="Your day, your check-ins and your calm-down tools, saved on this phone.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Handhold">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Figtree:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="handhold.css?v=2">
+<style>
+body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+.shell { max-width: 720px; margin-inline: auto; padding: 0 var(--space-md); }
+.bar { display: flex; align-items: center; gap: var(--space-sm); min-height: 60px; padding-top: env(safe-area-inset-top); }
+.bar .wordmark { display: inline-flex; align-items: center; gap: var(--space-xs); font: 500 var(--text-lg)/1 var(--font-display); margin-right: auto; text-decoration: none; }
+.bar .wordmark img { width: 26px; height: 26px; border-radius: 7px; }
+.sos { color: var(--color-accent); font-weight: 500; font-size: var(--text-sm); }
+
+.view { display: grid; gap: var(--space-lg); padding-block: var(--space-md) var(--space-xl); }
+.view > h1 { font-size: var(--text-display-s); max-width: 16ch; }
+.view h2 { font-size: var(--text-xl); }
+.stack { display: grid; gap: var(--space-md); }
+
+/* tab bar */
+.tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: var(--z-sticky-nav); background: color-mix(in oklab, var(--color-paper) 94%, transparent); border-top: var(--rule-hair) solid var(--color-rule); padding-bottom: env(safe-area-inset-bottom); }
+.tabs ul { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 720px; margin: 0 auto; padding: 0; list-style: none; }
+.tabs a { display: grid; place-items: center; gap: var(--space-2xs); min-height: 64px; font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); text-decoration: none; }
+.tabs a svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.tabs a[aria-current="page"] { color: var(--color-accent); }
+.tabs a:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -4px; }
+
+/* form bits */
+.field { display: grid; gap: var(--space-xs); }
+.field > span, legend { font-size: var(--text-sm); font-weight: 500; color: var(--color-muted); }
+input[type="text"], input[type="time"], input[type="tel"], input[type="number"], textarea, select { width: 100%; min-height: 48px; padding: var(--space-sm) var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-part); background: var(--color-paper); color: var(--color-ink); font: inherit; }
+textarea { min-height: 88px; resize: vertical; }
+input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 1px; }
+fieldset { border: 0; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+.chip input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.chip span { display: inline-flex; align-items: center; min-height: 44px; padding: 0 var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-pill); cursor: pointer; background: var(--color-paper); transition: background-color var(--dur-short) var(--ease-out); }
+.chip input:checked + span { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.chip input:focus-visible + span { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-xs); align-items: end; }
+.note { font-size: var(--text-sm); color: var(--color-muted); }
+
+/* list items */
+.list { list-style: none; margin: 0; padding: 0; }
+.list > li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-sm); align-items: center; padding-block: var(--space-sm); border-bottom: var(--rule-hair) solid var(--color-rule); }
+.list > li:last-child { border-bottom: 0; }
+.list .meta { font-size: var(--text-sm); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.list .now { color: var(--color-accent); }
+.check { width: 28px; height: 28px; accent-color: var(--color-accent); cursor: pointer; }
+li.done .t { text-decoration: line-through; color: var(--color-muted); }
+li.brk .t { color: var(--color-muted); }
+.x { min-width: 44px; min-height: 44px; border: 0; background: none; color: var(--color-muted); cursor: pointer; border-radius: var(--radius-pill); font-size: var(--text-lg); }
+.x:hover { background: var(--color-paper-3); color: var(--color-ink); }
+.x:focus-visible { outline: 2px solid var(--color-focus); }
+
+/* meter */
+.meter { height: 8px; border-radius: 4px; background: var(--color-paper-3); box-shadow: inset 0 1px 2px color-mix(in oklab, var(--color-ink) 15%, transparent); overflow: hidden; }
+.meter > span { display: block; height: 100%; width: 100%; background: var(--color-accent); transform-origin: left; transition: transform var(--dur-long) var(--ease-out); }
+
+/* week */
+.week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-xs); text-align: center; }
+.day { display: grid; gap: 6px; justify-items: center; font-size: var(--text-xs); color: var(--color-muted); }
+.day b { display: grid; place-items: center; width: 100%; aspect-ratio: 1; border-radius: var(--radius-part); background: var(--color-paper-3); font: 400 var(--text-md)/1 var(--font-display); color: var(--color-ink); position: relative; overflow: hidden; }
+.day b i { position: absolute; inset: auto 0 0 0; background: var(--color-accent-soft); height: 100%; transform-origin: bottom; }
+.day b span { position: relative; }
+.day.today b { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+
+/* chart */
+.chart svg { width: 100%; height: 120px; overflow: visible; }
+.chart .stress { stroke: var(--color-accent); }
+.chart .mood { stroke: var(--color-ink-2); stroke-dasharray: 4 4; }
+.chart .grid { stroke: var(--color-rule); }
+.legend { display: flex; gap: var(--space-md); font-size: var(--text-xs); color: var(--color-muted); }
+
+/* schedule options */
+.options { display: grid; gap: var(--space-sm); }
+.opt { display: grid; gap: var(--space-xs); text-align: left; padding: var(--space-md); border: var(--rule-hair) solid var(--color-rule); border-radius: var(--radius-card); background: var(--color-paper); cursor: pointer; color: var(--color-ink); font: inherit; transition: background-color var(--dur-short) var(--ease-out); }
+.opt:hover { background: var(--color-paper-2); }
+.opt[aria-pressed="true"] { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.opt:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.opt h3 { font-size: var(--text-lg); }
+.opt .tag { font-size: var(--text-xs); color: var(--color-accent); font-weight: 500; }
+
+/* breathe */
+.breath { display: grid; place-items: center; height: 300px; }
+.orb { width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, var(--color-accent-soft), color-mix(in oklab, var(--color-accent) 55%, var(--color-accent-soft))); box-shadow: var(--edge-light), var(--shadow-panel); transform: scale(0.55); transition: transform 4s var(--ease-in-out); display: grid; place-items: center; }
+.orb span { font: 400 var(--text-xl)/1 var(--font-display); color: var(--color-ink); transform: scale(1.4); }
+
+/* bubble wrap */
+.wrap { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-xs); padding: var(--space-md); }
+.wrap button { aspect-ratio: 1; border-radius: 50%; border: 0; cursor: pointer; background: radial-gradient(circle at 35% 30%, var(--metal-hi), var(--color-paper-3) 70%); box-shadow: var(--edge-light), var(--shadow-part); transition: transform var(--dur-micro) var(--ease-out), opacity var(--dur-short) var(--ease-out); }
+.wrap button:active { transform: scale(0.9); }
+.wrap button[aria-pressed="true"] { opacity: 0.35; transform: scale(0.82); box-shadow: inset 0 2px 4px color-mix(in oklab, var(--color-ink) 25%, transparent); }
+.wrap button:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+
+.crisis-card { background: var(--color-band); color: var(--color-band-ink); border-radius: var(--radius-card); padding: var(--space-lg); display: grid; gap: var(--space-md); }
+.crisis-card .btn { color: var(--color-ink); }
+.crisis-card .btn--primary { color: var(--color-accent-ink); }
+.tipcard { border-left: 3px solid var(--color-accent); padding-left: var(--space-md); }
+
+.toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); z-index: var(--z-toast); transform: translateX(-50%); width: min(92vw, 520px); padding: var(--space-md) var(--space-lg); border-radius: var(--radius-card); background: var(--color-ink); color: var(--color-paper); box-shadow: var(--shadow-panel); display: grid; gap: var(--space-xs); }
+.toast .btn { color: var(--color-ink); justify-self: start; }
+details summary { cursor: pointer; font-weight: 500; min-height: 44px; display: flex; align-items: center; }
+details summary:focus-visible { outline: 2px solid var(--color-focus); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="bar">
+    <a class="wordmark" href="#today"><img src="icon.svg" alt="" width="26" height="26">Handhold</a>
+    <a class="sos" href="#help">Need help now?</a>
+  </header>
+  <main id="main" aria-live="polite"><noscript><p class="view">Handhold needs JavaScript turned on. If you need help right now, call or text 988.</p></noscript></main>
+</div>
+<nav class="tabs" aria-label="Sections" id="tabs" hidden>
+  <ul>
+    <li><a href="#today"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Today</a></li>
+    <li><a href="#plan"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Plan</a></li>
+    <li><a href="#checkin"><svg viewBox="0 0 24 24"><path d="M6 20V4M12 20V4M18 20V4"/><rect x="4" y="12" width="4" height="3" rx="1"/><rect x="10" y="7" width="4" height="3" rx="1"/><rect x="16" y="14" width="4" height="3" rx="1"/></svg>Check in</a></li>
+    <li><a href="#breathe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>Calm</a></li>
+    <li><a href="#help"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>Help</a></li>
+  </ul>
+</nav>
+
+<script src="haptics.js"></script>
+<script>
+/* ================= state ================= */
+const KEY = 'hh-state-v1';
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const today = () => ymd(new Date());
+const blank = () => ({ name: '', focus: [], tasks: [], goals: [], schedule: null, checkins: [], reminders: [], people: [], safety: {}, history: {}, onboarded: false, nudgeBlocks: true });
+let S;
+try { S = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { S = blank(); }
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+const uid = () => Math.random().toString(36).slice(2, 9);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (sel, el = document) => el.querySelector(sel);
+const toMin = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+const toHHMM = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const nice = (hhmm) => { let [h, m] = hhmm.split(':').map(Number); const ap = h >= 12 ? 'pm' : 'am'; h = h % 12 || 12; return `${h}:${String(m).padStart(2, '0')}${ap}`; };
+const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const has = (f) => S.focus.includes(f);
+
+/* ================= Handhold Plus =================
+   Free forever: check-ins, breathing, the break game, one schedule style, two custom reminders,
+   and everything in Help. Plus ($3.99 a month, 14 days free): all three schedule styles, goals,
+   the week and check-in history, and unlimited reminders. */
+const PLUS_KEY = 'hh-plus', FREE_REMINDERS = 2;
+let P = null;
+try { P = JSON.parse(localStorage.getItem(PLUS_KEY)); } catch {}
+const savePlus = () => P ? localStorage.setItem(PLUS_KEY, JSON.stringify(P)) : localStorage.removeItem(PLUS_KEY);
+const isPlus = () => !!P && ['trialing', 'active'].includes(P.status) && (!P.until || P.until * 1000 > Date.now() - 3 * 864e5);
+const plusApi = (body) => fetch('api/plus', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  .then((r) => r.json().catch(() => ({ error: 'Plus is not switched on yet' })).then((j) => (r.ok ? j : Promise.reject(j))));
+const lockPanel = (title, line) => `<div class="panel stack"><h2>${title}</h2><p class="muted">${line}</p><a class="btn btn--small" href="#plus">Try Plus free for 14 days</a></div>`;
+const dateOf = (t) => new Date(t * 1000).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+
+/* ================= notes, by what you're dealing with =================
+   Drawn from widely used approaches: task chunking and timers for ADHD, slow exhale breathing and
+   grounding for anxiety, behavioural activation for depression, regular eating for eating disorders,
+   and the Stanley-Brown safety plan for suicidal thoughts. */
+const NOTES = {
+  adhd: ['Shrink the next task to a first step that takes under two minutes.', 'Set a 20-minute timer and stop when it rings. Starting is the hard part.', 'Work next to someone, even on a video call. It makes starting easier.', 'Write it down the second you think of it. Your head is for thinking, not storing.'],
+  anxiety: ['Breathe out longer than you breathe in. It tells your body you are safe.', 'Name five things you can see, four you can hear, three you can touch.', 'Give worry a slot later today, fifteen minutes. Not now.'],
+  depression: ['Do the small action before the motivation shows up. It usually follows.', 'Send one message to someone today. Short is fine.', 'Ten minutes outside or by a window counts.', 'Talk to yourself the way you would talk to a friend.'],
+  eating: ['Eat at your planned times, even if you are not hungry.', 'Handhold never asks your weight. Your worth is not a number.', 'If food thoughts get loud, tell your care team or someone you trust.'],
+  suicidal: ['Your safety plan is in Help. Read it when things get dark.', '988 answers any hour, by call or text.', 'Feelings this strong do pass, even when it does not feel like it.'],
+  any: ['Drink some water.', 'One thing done beats five things planned.', 'Rest is part of the plan, not a break from it.'],
+};
+const noteOfDay = () => {
+  const pool = [...S.focus.flatMap((f) => NOTES[f] || []), ...NOTES.any];
+  const d = new Date(); return pool[(d.getDate() + d.getMonth() * 31) % pool.length];
+};
+
+/* ================= schedule builder ================= */
+function buildOptions({ start, end }) {
+  const tasks = S.tasks.filter((t) => !t.done || t.date === today());
+  const s0 = toMin(start), e0 = toMin(end);
+  const hard = tasks.filter((t) => t.hard), easy = tasks.filter((t) => !t.hard);
+  const extras = [];
+  if (has('eating')) extras.push({ at: toMin('12:30'), title: 'Eat lunch', mins: 30, type: 'meal' }, { at: toMin('18:30'), title: 'Eat dinner', mins: 30, type: 'meal' });
+  if (has('depression')) extras.push({ at: null, title: 'Message one person', mins: 5, type: 'care' }, { at: null, title: 'Something you enjoy', mins: 15, type: 'care' });
+  if (has('anxiety')) extras.push({ at: null, title: 'Breathing break', mins: 5, type: 'care' });
+
+  const make = (order, chunk, brk, longBrk) => {
+    const blocks = []; let t = s0, worked = 0, n = 0;
+    const queue = [];
+    order.forEach((task) => {
+      let left = task.mins;
+      while (left > 0) { const m = chunk ? Math.min(chunk, left) : left; queue.push({ title: task.title, taskId: task.id, mins: m, part: chunk && task.mins > chunk }); left -= m; }
+    });
+    const care = extras.filter((x) => x.at === null);
+    const timed = extras.filter((x) => x.at !== null).sort((a, b) => a.at - b.at);
+    let careEvery = Math.max(1, Math.floor(queue.length / (care.length + 1)));
+    for (let i = 0; i < queue.length; i++) {
+      while (timed.length && t >= timed[0].at - 10) { const x = timed.shift(); blocks.push({ start: toHHMM(t), mins: x.mins, title: x.title, type: x.type }); t += x.mins; }
+      if (t + queue[i].mins > e0) break;
+      blocks.push({ start: toHHMM(t), mins: queue[i].mins, title: queue[i].title + (queue[i].part ? ' (part)' : ''), taskId: queue[i].taskId, type: 'task' });
+      t += queue[i].mins; worked += queue[i].mins; n++;
+      if (care.length && n % careEvery === 0) { const x = care.shift(); blocks.push({ start: toHHMM(t), mins: x.mins, title: x.title, type: x.type }); t += x.mins; }
+      if (i < queue.length - 1) {
+        const b = longBrk && n % 4 === 0 ? longBrk : (worked >= (chunk ? 0 : 50) ? brk : 0);
+        if (b) { blocks.push({ start: toHHMM(t), mins: b, title: 'Break', type: 'break' }); t += b; worked = 0; }
+      }
+    }
+    timed.forEach((x) => { if (x.at < e0) blocks.push({ start: toHHMM(Math.max(t, x.at)), mins: x.mins, title: x.title, type: x.type }); });
+    care.forEach((x) => { blocks.push({ start: toHHMM(t), mins: x.mins, title: x.title, type: x.type }); t += x.mins; });
+    blocks.sort((a, b) => toMin(a.start) - toMin(b.start));
+    const fit = new Set(blocks.filter((b) => b.taskId).map((b) => b.taskId));
+    return { blocks, left: tasks.filter((x) => !fit.has(x.id)).map((x) => x.title) };
+  };
+  return [
+    { id: 'hard', name: 'Hard things first', why: 'Biggest tasks while you are freshest, a 10-minute break after each hour.', ...make([...hard, ...easy], 0, 10, 0) },
+    { id: 'ease', name: 'Ease in', why: 'Start with something easy to get moving, the hard work in the middle.', ...make([...easy.slice(0, 1), ...hard, ...easy.slice(1)], 0, 10, 0) },
+    { id: 'burst', name: 'Short bursts', why: '20 minutes on, 5 off, a longer rest every four. Easier to start and keep going.', recommended: has('adhd'), ...make([...easy.slice(0, 1), ...hard, ...easy.slice(1)], 20, 5, 15) },
+  ];
+}
+
+/* ================= views ================= */
+const V = {};
+
+V.onboard = () => `
+<section class="view">
+  <h1>Hi. Let's set things up.</h1>
+  <p class="muted">Two minutes. Everything you enter stays on this phone, nowhere else.</p>
+  <form class="stack" id="ob">
+    <label class="field"><span>What should Handhold call you? (optional)</span><input type="text" name="name" autocomplete="given-name" maxlength="40"></label>
+    <fieldset><legend>Anything you're dealing with? Pick any, or none. It shapes your plans and notes.</legend>
+      <div class="chips">
+        ${[['adhd', 'ADHD, diagnosed or not'], ['anxiety', 'Anxiety'], ['depression', 'Low mood or depression'], ['eating', 'Eating struggles'], ['suicidal', 'Thoughts of suicide or self-harm']].map(([v, l]) => `<label class="chip"><input type="checkbox" name="focus" value="${v}"><span>${l}</span></label>`).join('')}
+      </div>
+    </fieldset>
+    <div class="crisis-card" id="ob-crisis" hidden>
+      <p>Thank you for telling Handhold. If you're in danger right now, please reach out. Someone is there any hour.</p>
+      <div class="actions"><a class="btn btn--primary" href="tel:988">Call 988</a><a class="btn" href="sms:988">Text 988</a></div>
+    </div>
+    <button class="btn btn--primary" type="submit">Continue</button>
+  </form>
+</section>`;
+
+V.today = () => {
+  const sch = S.schedule && S.schedule.date === today() ? S.schedule : null;
+  const nm = nowMin();
+  const last = S.checkins[S.checkins.length - 1];
+  const h = new Date().getHours(), hi = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+  const tasks = sch ? sch.blocks.filter((b) => b.taskId || b.type !== 'break') : [];
+  const done = tasks.filter((b) => b.done).length;
+  return `
+<section class="view">
+  <h1>${hi}${S.name ? ', ' + esc(S.name) : ''}.</h1>
+  <p class="tipcard">${esc(noteOfDay())}</p>
+  ${!last || Date.now() - last.t > 4 * 36e5 ? `<a class="btn btn--primary" href="#checkin">Check in, 20 seconds</a>` : `<p class="note">Last check-in at ${nice(new Date(last.t).toTimeString().slice(0, 5))}: stress ${last.stress}, energy ${last.energy}, mood ${last.mood}.</p>`}
+  <div class="panel stack">
+    <h2>Today's plan</h2>
+    ${sch ? `
+      <div class="meter" aria-label="${done} of ${tasks.length} done"><span style="transform: scaleX(${tasks.length ? done / tasks.length : 0})"></span></div>
+      <ul class="list">${sch.blocks.map((b, i) => {
+        const s = toMin(b.start), isNow = nm >= s && nm < s + b.mins;
+        return `<li class="${b.done ? 'done' : ''} ${b.type === 'break' ? 'brk' : ''}">
+          <input class="check" type="checkbox" data-block="${i}" ${b.done ? 'checked' : ''} aria-label="Done: ${esc(b.title)}">
+          <span class="t">${esc(b.title)}<br><span class="meta ${isNow ? 'now' : ''}">${nice(b.start)}, ${b.mins} min${isNow ? ', now' : ''}</span></span><span></span></li>`;
+      }).join('')}</ul>
+      ${sch.left && sch.left.length ? `<p class="note">Didn't fit today: ${sch.left.map(esc).join(', ')}.</p>` : ''}
+    ` : `<p class="muted">No plan yet for today.</p><a class="btn" href="#plan">Make today's plan</a>`}
+  </div>
+  ${isPlus() ? `<div class="panel stack">
+    <h2>This week</h2>
+    <div class="week">${weekDays().map((d) => `<div class="day ${d.today ? 'today' : ''}"><b><i style="transform: scaleY(${d.frac})"></i><span>${d.num}</span></b>${d.label}</div>`).join('')}</div>
+    <p class="note">Shaded by how much of each day's plan you checked off.</p>
+  </div>
+  ${S.goals.length ? `<div class="panel stack"><h2>Goals</h2><ul class="list">${S.goals.map((g) => `<li><span class="meta">${g.term === 'long' ? 'Long' : 'Short'}</span><span>${esc(g.title)}<div class="meter" style="margin-top:6px"><span style="transform: scaleX(${g.progress / 100})"></span></div></span><span class="meta">${g.progress}%</span></li>`).join('')}</ul><a class="btn btn--small" href="#plan">Update progress</a></div>` : ''}
+  ${S.checkins.length > 1 ? `<div class="panel stack chart"><h2>How you've been</h2>${chart()}<div class="legend"><span>Solid: stress</span><span>Dashed: mood</span></div></div>` : ''}` : lockPanel('Your progress', 'See your week at a glance, track your goals and watch how your stress and mood move over time.')}
+</section>`;
+};
+
+function weekDays() {
+  const out = [], d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  for (let i = 0; i < 7; i++) {
+    const k = ymd(d), h = S.history[k];
+    out.push({ num: d.getDate(), label: d.toLocaleDateString(undefined, { weekday: 'short' }), frac: h && h.total ? h.done / h.total : 0, today: k === today() });
+    d.setDate(d.getDate() + 1);
+  }
+  return out;
+}
+function chart() {
+  const c = S.checkins.slice(-14), n = c.length, W = 300, H = 100;
+  const pts = (k) => c.map((x, i) => `${(i / Math.max(1, n - 1)) * W},${H - (x[k] / 10) * H}`).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Stress and mood over your last ${n} check-ins"><line class="grid" x1="0" x2="${W}" y1="${H / 2}" y2="${H / 2}" stroke-width="1"/><polyline class="stress" points="${pts('stress')}" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/><polyline class="mood" points="${pts('mood')}" fill="none" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>`;
+}
+
+V.plan = () => {
+  const nm = Math.ceil(nowMin() / 15) * 15;
+  const start = toHHMM(Math.max(nm, toMin('08:00'))), end = '22:00';
+  return `
+<section class="view">
+  <h1>Plan your day.</h1>
+  <div class="panel stack">
+    <h2>Tasks</h2>
+    <form class="row" id="add-task">
+      <label class="field"><span>Task</span><input type="text" name="title" required maxlength="80" placeholder="Finish lab report"></label>
+      <label class="field"><span>Minutes</span><select name="mins">${[10, 15, 20, 30, 45, 60, 90, 120].map((m) => `<option ${m === 30 ? 'selected' : ''}>${m}</option>`).join('')}</select></label>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <label class="chip" style="justify-self:start"><input type="checkbox" form="add-task" name="hard"><span>This one feels hard</span></label>
+    ${S.tasks.length ? `<ul class="list">${S.tasks.map((t) => `<li class="${t.done ? 'done' : ''}"><span class="meta">${t.mins}m</span><span class="t">${esc(t.title)}${t.hard ? ' <span class="meta">, hard</span>' : ''}</span><button class="x" data-del-task="${t.id}" aria-label="Remove ${esc(t.title)}">×</button></li>`).join('')}</ul>` : `<p class="note">Add what you want to get done today.</p>`}
+    ${has('adhd') ? `<p class="note">Tip: name the first tiny step, like "open the doc", instead of "write essay".</p>` : ''}
+  </div>
+  <div class="panel stack">
+    <h2>Make a schedule</h2>
+    <div class="row" style="grid-template-columns: 1fr 1fr">
+      <label class="field"><span>Start</span><input type="time" id="s-start" value="${start}"></label>
+      <label class="field"><span>Stop by</span><input type="time" id="s-end" value="${end}"></label>
+    </div>
+    <button class="btn btn--primary" id="build" type="button" ${S.tasks.filter((t) => !t.done).length ? '' : 'disabled'}>Show me three ways</button>
+    <div class="options" id="options"></div>
+  </div>
+  ${!isPlus() ? lockPanel('Goals', 'Set short and long-term goals and track your progress on each.') : `<div class="panel stack">
+    <h2>Goals</h2>
+    <form class="row" id="add-goal">
+      <label class="field"><span>Goal</span><input type="text" name="title" required maxlength="80" placeholder="Get a summer internship"></label>
+      <label class="field"><span>Kind</span><select name="term"><option value="short">Short term</option><option value="long">Long term</option></select></label>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    ${S.goals.length ? `<ul class="list">${S.goals.map((g) => `<li><span class="meta">${g.term === 'long' ? 'Long' : 'Short'}</span><label class="field"><span class="t">${esc(g.title)}, <output>${g.progress}</output>%</span><input type="range" min="0" max="100" step="5" value="${g.progress}" data-goal="${g.id}" aria-label="Progress on ${esc(g.title)}"></label><button class="x" data-del-goal="${g.id}" aria-label="Remove ${esc(g.title)}">×</button></li>`).join('')}</ul>` : ''}
+  </div>`}
+  <div class="panel stack">
+    <h2>Reminders</h2>
+    ${!isPlus() && S.reminders.filter((r) => r.custom).length >= FREE_REMINDERS ? `<p class="note">You've used your ${FREE_REMINDERS} free custom reminders. <a href="#plus">Plus</a> gives you as many as you need.</p>` : ''}
+    <form class="row" id="add-rem" style="grid-template-columns: 1fr auto auto">
+      <label class="field"><span>Reminder</span><input type="text" name="label" required maxlength="60" placeholder="Take meds"></label>
+      <label class="field"><span>Time</span><input type="time" name="time" required value="09:00"></label>
+      <button class="btn" type="submit">Add</button>
+    </form>
+    <label class="chip" style="justify-self:start"><input type="checkbox" form="add-rem" name="wb"><span>It's about how I'm doing (long buzz)</span></label>
+    <ul class="list">${S.reminders.map((r) => `<li><span class="meta">${nice(r.time)}</span><span>${esc(r.label)}</span><button class="x" data-del-rem="${r.id}" aria-label="Remove ${esc(r.label)}">×</button></li>`).join('')}</ul>
+    ${notifyNote()}
+  </div>
+</section>`;
+};
+const notifyNote = () => !('Notification' in window) ? `<p class="note">Reminders buzz and show here while Handhold is open.</p>`
+  : Notification.permission === 'granted' ? `<p class="note">Reminders also show as notifications while Handhold is open in the background.</p>`
+  : `<p class="note">Reminders work while Handhold is open. Allow notifications to see them when it's in the background.</p><button class="btn btn--small" id="ask-notify" type="button">Allow notifications</button>`;
+
+V.checkin = () => `
+<section class="view">
+  <h1>How are you, right now?</h1>
+  <form class="panel stack" id="ci" onsubmit="return false">
+    <div class="faders bed">
+      ${['stress', 'energy', 'mood'].map((k) => `<div class="fader"><output id="o-${k}">5</output><div class="slot"><input type="range" id="f-${k}" min="0" max="10" value="5" aria-label="${k[0].toUpperCase() + k.slice(1)}, 0 to 10"></div><label for="f-${k}">${k[0].toUpperCase() + k.slice(1)}</label></div>`).join('')}
+    </div>
+    <label class="field"><span>Hours slept last night: <output id="o-sleep">7</output></span><input type="range" id="f-sleep" min="0" max="12" step="0.5" value="7"></label>
+    <div class="answer" aria-live="polite"><p id="ci-text"></p></div>
+    <div class="actions"><button class="btn btn--primary" id="ci-save" type="button">Save check-in</button></div>
+  </form>
+</section>`;
+
+V.breathe = () => `
+<section class="view">
+  <h1>Breathe with me.</h1>
+  <p class="muted">In for 4, hold for 4, out for 6. Your phone pulses as you breathe in.</p>
+  <div class="panel">
+    <div class="breath"><div class="orb" id="orb"><span id="orb-t">Ready</span></div></div>
+    <div class="actions" style="justify-content:center"><button class="btn btn--primary" id="b-go" type="button">Start, about 1 minute</button></div>
+  </div>
+  ${has('anxiety') ? `<div class="panel stack"><h2>Grounding, 5 4 3 2 1</h2><p class="muted">Name 5 things you can see, 4 you can hear, 3 you can touch, 2 you can smell and 1 you can taste.</p></div>` : ''}
+  <div class="panel stack">
+    <h2>Take a break</h2>
+    <p class="muted">Pop the sheet. No score, no timer.</p>
+    <div class="wrap bed" id="wrap">${Array.from({ length: 36 }, (_, i) => `<button type="button" aria-pressed="false" aria-label="Bubble ${i + 1}"></button>`).join('')}</div>
+    <button class="btn btn--small" id="new-sheet" type="button">New sheet</button>
+  </div>
+</section>`;
+
+V.plus = () => {
+  const on_ = isPlus();
+  return `
+<section class="view">
+  <h1>${on_ ? 'You have Plus.' : 'Handhold Plus'}</h1>
+  ${on_ ? `<p class="muted">${P.demo ? 'Demo mode on this computer.' : P.status === 'trialing' ? `Free trial until ${dateOf(P.until)}. Add a card in Manage before then to keep it.` : P.cancelAt ? `Ends ${dateOf(P.cancelAt)}.` : `Renews ${P.until ? dateOf(P.until) : 'monthly'}.`}</p>`
+        : `<p class="muted">The basics stay free for good. Plus adds more planning and a look back at how you've been.</p>`}
+  <div class="panel stack">
+    <p><span style="font: 400 var(--text-3xl)/1 var(--font-display)">$3.99</span> <span class="muted">a month after 14 free days. No card needed to start. Cancel any time.</span></p>
+    <ul class="list">
+      <li><span class="meta">Plus</span><span>All three schedule styles every day</span><span></span></li>
+      <li><span class="meta">Plus</span><span>Goals, short and long-term, with progress</span><span></span></li>
+      <li><span class="meta">Plus</span><span>Your week and your check-in history</span><span></span></li>
+      <li><span class="meta">Plus</span><span>Unlimited reminders</span><span></span></li>
+      <li><span class="meta">Free</span><span>Check-ins, breathing, the break game, one schedule style, help and your safety plan</span><span></span></li>
+    </ul>
+    ${on_ ? (P.demo ? `<button class="btn btn--small" id="plus-off" type="button">Turn demo off</button>` : `<button class="btn" id="plus-manage" type="button">Manage or cancel</button>`)
+          : `<button class="btn btn--primary" id="plus-start" type="button">Start 14 days free</button>`}
+    <p class="note" id="plus-msg" aria-live="polite"></p>
+  </div>
+  ${on_ ? '' : `<details class="panel"><summary>Already have Plus on another phone?</summary>
+    <form class="row" id="plus-restore" style="grid-template-columns: 1fr auto; margin-top: var(--space-md)">
+      <label class="field"><span>Email you used at checkout</span><input type="email" name="email" required autocomplete="email"></label>
+      <button class="btn" type="submit">Restore</button>
+    </form></details>`}
+  <p class="note">Help, crisis lines and your safety plan are always free.</p>
+</section>`;
+};
+
+V.help = () => `
+<section class="view">
+  <h1>You don't have to do this alone.</h1>
+  <div class="crisis-card">
+    <p>If you might hurt yourself or you're in danger, reach out now. It's free and open any hour.</p>
+    <div class="actions"><a class="btn btn--primary" href="tel:988">Call 988</a><a class="btn" href="sms:988">Text 988</a><a class="btn" href="sms:741741?&body=HOME">Text HOME to 741741</a><a class="btn" href="tel:911">911</a></div>
+  </div>
+  <div class="panel stack">
+    <h2>Your people</h2>
+    <p class="muted">Save one or two people you could message on a hard day. One tap sends a ready text.</p>
+    <ul class="list">${S.people.map((p) => `<li><span></span><span>${esc(p.name)}</span><span class="actions"><a class="btn btn--small" href="sms:${encodeURIComponent(p.phone)}?&body=${encodeURIComponent('Hey, are you free to talk for a bit?')}">Text</a><a class="btn btn--small btn--ghost" href="tel:${encodeURIComponent(p.phone)}">Call</a><button class="x" data-del-person="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></span></li>`).join('')}</ul>
+    <form class="row" id="add-person">
+      <label class="field"><span>Name</span><input type="text" name="name" required maxlength="40"></label>
+      <label class="field"><span>Phone</span><input type="tel" name="phone" required maxlength="20" autocomplete="off"></label>
+      <button class="btn" type="submit">Save</button>
+    </form>
+  </div>
+  <details class="panel" ${has('suicidal') ? 'open' : ''}>
+    <summary>My safety plan</summary>
+    <form class="stack" id="safety" style="margin-top: var(--space-md)">
+      ${[['signs', 'Warning signs that a crisis may be starting'], ['coping', 'Things I can do on my own to cope'], ['places', 'People and places that take my mind off it'], ['ask', 'People I can ask for help'], ['pros', 'Professionals I can contact'], ['safe', 'How I make my space safer'], ['reasons', 'My reasons to keep going']].map(([k, l]) => `<label class="field"><span>${l}</span><textarea name="${k}">${esc(S.safety[k] || '')}</textarea></label>`).join('')}
+      <p class="note">Saves as you type. Based on the Stanley-Brown safety plan used by clinicians.</p>
+    </form>
+  </details>
+  <div class="panel stack">
+    <h2>Find help near you</h2>
+    <p class="muted">These open in your browser and use your own location there; Handhold doesn't see it.</p>
+    <div class="actions">
+      <a class="btn" href="https://www.google.com/maps/search/mental+health+clinic+near+me" target="_blank" rel="noopener">Clinics on the map</a>
+      <a class="btn" href="https://findtreatment.gov/" target="_blank" rel="noopener">FindTreatment.gov</a>
+      <a class="btn" href="https://www.psychologytoday.com/us/therapists" target="_blank" rel="noopener">Find a therapist</a>
+    </div>
+  </div>
+  <details class="panel">
+    <summary>Settings and your data</summary>
+    <div class="stack" style="margin-top: var(--space-md)">
+      <label class="chip"><input type="checkbox" id="set-buzz" ${localStorage.getItem('hh-buzz') === 'off' ? '' : 'checked'}><span>Vibration nudges</span></label>
+      <label class="chip"><input type="checkbox" id="set-blocks" ${S.nudgeBlocks ? 'checked' : ''}><span>Buzz when each planned block starts</span></label>
+      <div class="actions"><a class="btn btn--small" href="#plus">${isPlus() ? 'Plus: manage' : 'Try Plus free'}</a><button class="btn btn--small" id="redo" type="button">Change what I'm dealing with</button><button class="btn btn--small" id="export" type="button">Download my data</button><button class="btn btn--small btn--ghost" id="wipe" type="button">Delete everything</button></div>
+      <p class="note">Handhold supports you between people. It doesn't diagnose or treat anything and isn't a replacement for a doctor or therapist.</p>
+    </div>
+  </details>
+</section>`;
+
+/* ================= router ================= */
+const TABS = ['today', 'plan', 'checkin', 'breathe', 'help'];
+function render() {
+  let r = location.hash.slice(1) || 'today';
+  if (r === 'unwind') r = 'breathe';
+  if (!S.onboarded && r !== 'help') r = 'onboard';
+  if (!V[r]) r = 'today';
+  $('#main').innerHTML = V[r]();
+  $('#tabs').hidden = r === 'onboard';
+  document.querySelectorAll('.tabs a').forEach((a) => a.removeAttribute('aria-current'));
+  document.querySelectorAll('.tabs a').forEach((a) => { if (a.hash === '#' + r) a.setAttribute('aria-current', 'page'); });
+  (WIRE[r] || (() => {}))();
+  window.scrollTo(0, 0);
+}
+addEventListener('hashchange', render);
+
+/* ================= wiring ================= */
+const WIRE = {};
+const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
+const delegate = (attr, fn) => document.querySelectorAll(`[${attr}]`).forEach((b) => b.addEventListener('click', () => { fn(b.getAttribute(attr)); save(); render(); }));
+
+WIRE.onboard = () => {
+  const f = $('#ob');
+  f.addEventListener('change', () => { $('#ob-crisis').hidden = !f.querySelector('[value="suicidal"]').checked; });
+  f.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const d = new FormData(f);
+    S.name = (d.get('name') || '').trim();
+    S.focus = d.getAll('focus');
+    if (!S.reminders.length) {
+      S.reminders.push({ id: uid(), time: '10:00', label: 'Check in: how are you doing?', kind: 'wellbeing' }, { id: uid(), time: '15:00', label: 'Check in: how are you doing?', kind: 'wellbeing' }, { id: uid(), time: '20:30', label: 'Wind down for tonight', kind: 'wellbeing' });
+      if (has('eating')) S.reminders.push({ id: uid(), time: '08:30', label: 'Time for breakfast', kind: 'reminder' }, { id: uid(), time: '12:30', label: 'Time for lunch', kind: 'reminder' }, { id: uid(), time: '18:30', label: 'Time for dinner', kind: 'reminder' });
+    }
+    S.onboarded = true; save();
+    Handhold.buzz('done');
+    location.hash = 'plan'; render();
+  });
+};
+
+WIRE.today = () => {
+  document.querySelectorAll('[data-block]').forEach((c) => c.addEventListener('change', () => {
+    const b = S.schedule.blocks[+c.dataset.block]; b.done = c.checked;
+    if (b.taskId) { const t = S.tasks.find((x) => x.id === b.taskId); if (t) { const parts = S.schedule.blocks.filter((x) => x.taskId === b.taskId); t.done = parts.every((x) => x.done); } }
+    const real = S.schedule.blocks.filter((x) => x.type !== 'break');
+    S.history[today()] = { done: real.filter((x) => x.done).length, total: real.length };
+    save(); if (c.checked) Handhold.buzz('done'); render();
+  }));
+};
+
+WIRE.plan = () => {
+  on('#add-task', 'submit', (e) => { e.preventDefault(); const d = new FormData(e.target); S.tasks.push({ id: uid(), title: d.get('title').trim(), mins: +d.get('mins'), hard: !!d.get('hard'), done: false }); save(); render(); setTimeout(() => $('#add-task input').focus(), 0); });
+  on('#add-goal', 'submit', (e) => { e.preventDefault(); const d = new FormData(e.target); S.goals.push({ id: uid(), title: d.get('title').trim(), term: d.get('term'), progress: 0 }); save(); render(); });
+  on('#add-rem', 'submit', (e) => { e.preventDefault(); const d = new FormData(e.target); if (!isPlus() && S.reminders.filter((r) => r.custom).length >= FREE_REMINDERS) { location.hash = 'plus'; return; } S.reminders.push({ id: uid(), label: d.get('label').trim(), time: d.get('time'), kind: d.get('wb') ? 'wellbeing' : 'reminder', custom: true }); S.reminders.sort((a, b) => a.time.localeCompare(b.time)); save(); render(); });
+  delegate('data-del-task', (id) => { S.tasks = S.tasks.filter((t) => t.id !== id); });
+  delegate('data-del-goal', (id) => { S.goals = S.goals.filter((g) => g.id !== id); });
+  delegate('data-del-rem', (id) => { S.reminders = S.reminders.filter((r) => r.id !== id); });
+  document.querySelectorAll('[data-goal]').forEach((r) => {
+    r.addEventListener('input', () => { r.parentElement.querySelector('output').textContent = r.value; });
+    r.addEventListener('change', () => { const g = S.goals.find((x) => x.id === r.dataset.goal); g.progress = +r.value; save(); Handhold.buzz(g.progress === 100 ? 'done' : 'tick'); });
+  });
+  on('#ask-notify', 'click', () => Notification.requestPermission().then(render));
+  on('#build', 'click', () => {
+    const opts = buildOptions({ start: $('#s-start').value, end: $('#s-end').value });
+    const box = $('#options');
+    const freeIdx = Math.max(1, opts.findIndex((o) => o.recommended));
+    const open = (i) => isPlus() || i === freeIdx;
+    box.innerHTML = opts.map((o, i) => `<button class="opt" type="button" data-opt="${i}" aria-pressed="false">
+      <h3>${o.name}</h3>${o.recommended ? '<span class="tag">Suggested for you</span>' : ''}${open(i) ? '' : '<span class="tag">Plus</span>'}
+      <span class="note">${o.why}</span>
+      <span class="note">${o.blocks.length ? `${nice(o.blocks[0].start)} to ${nice(toHHMM(toMin(o.blocks.at(-1).start) + o.blocks.at(-1).mins))}, ${o.blocks.filter((b) => b.type === 'task').length} work blocks` : 'Nothing fits in that time.'}</span>
+    </button>`).join('') + `<p class="note">Pick one and it becomes today's checklist.</p>`;
+    box.querySelectorAll('[data-opt]').forEach((b) => b.addEventListener('click', () => {
+      if (!open(+b.dataset.opt)) { location.hash = 'plus'; return; }
+      const o = opts[+b.dataset.opt];
+      S.schedule = { date: today(), option: o.id, blocks: o.blocks, left: o.left };
+      const real = o.blocks.filter((x) => x.type !== 'break');
+      S.history[today()] = { done: 0, total: real.length };
+      save(); Handhold.buzz('done'); location.hash = 'today';
+    }));
+  });
+};
+
+WIRE.checkin = () => {
+  const v = { stress: 5, energy: 5, mood: 5, sleep: 7 };
+  const say = () => { const r = Handhold.advise(v); $('#ci-text').textContent = r.text; return r; };
+  ['stress', 'energy', 'mood', 'sleep'].forEach((k) => {
+    const i = $('#f-' + k), o = $('#o-' + k);
+    const set = () => { v[k] = +i.value; o.textContent = i.value; i.style.setProperty('--fill', (i.value / i.max) * 100 + '%'); say(); };
+    i.addEventListener('input', set); i.addEventListener('change', () => Handhold.buzz('tick')); set();
+  });
+  on('#ci-save', 'click', () => {
+    S.checkins.push({ t: Date.now(), ...v }); S.checkins = S.checkins.slice(-200); save();
+    const r = say(); Handhold.buzz(r.buzz);
+    $('#ci-save').replaceWith(Object.assign(document.createElement('a'), { className: 'btn btn--primary', href: '#' + r.tab, textContent: r.label }));
+  });
+};
+
+WIRE.breathe = () => {
+  let run = 0;
+  on('#b-go', 'click', () => {
+    const btn = $('#b-go'), orb = $('#orb'), txt = $('#orb-t');
+    if (run) { run = 0; btn.textContent = 'Start, about 1 minute'; orb.style.transform = ''; txt.textContent = 'Ready'; navigator.vibrate && navigator.vibrate(0); return; }
+    const id = ++run; let cycles = 0; btn.textContent = 'Stop';
+    const phase = (name, secs, scale, then) => {
+      if (run !== id) return;
+      txt.textContent = name; orb.style.transitionDuration = secs + 's'; orb.style.transform = `scale(${scale})`;
+      if (name === 'In') Handhold.buzz('soft');
+      setTimeout(then, secs * 1000);
+    };
+    const cycle = () => {
+      if (run !== id) return;
+      if (cycles++ >= 5) { run = 0; txt.textContent = 'Nice'; orb.style.transform = ''; btn.textContent = 'Again'; Handhold.buzz('done'); return; }
+      phase('In', 4, 1, () => phase('Hold', 4, 1, () => phase('Out', 6, 0.55, cycle)));
+    };
+    cycle();
+  });
+  const wrap = $('#wrap');
+  wrap.addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b || b.getAttribute('aria-pressed') === 'true') return;
+    b.setAttribute('aria-pressed', 'true'); Handhold.buzz('tick');
+  });
+  on('#new-sheet', 'click', () => wrap.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', 'false')));
+};
+
+WIRE.plus = () => {
+  const msg = (t) => { const m = $('#plus-msg'); if (m) m.textContent = t; };
+  on('#plus-start', 'click', (e) => { e.target.setAttribute('aria-busy', 'true'); plusApi({ action: 'checkout' }).then((j) => { location.href = j.url; }).catch((j) => { e.target.removeAttribute('aria-busy'); msg(j.error || 'Could not reach Stripe. Try again.'); }); });
+  on('#plus-manage', 'click', () => plusApi({ action: 'portal', pass: P.pass }).then((j) => { location.href = j.url; }).catch((j) => msg(j.error || 'Could not open the billing page.')));
+  on('#plus-off', 'click', () => { P = null; savePlus(); render(); });
+  on('#plus-restore', 'submit', (e) => { e.preventDefault(); plusApi({ action: 'restore', email: new FormData(e.target).get('email') }).then((j) => { P = { ...j, checked: Date.now() }; savePlus(); Handhold.buzz('done'); render(); }).catch((j) => msg(j.error || 'Could not restore.')); });
+};
+
+WIRE.help = () => {
+  on('#add-person', 'submit', (e) => { e.preventDefault(); const d = new FormData(e.target); S.people.push({ id: uid(), name: d.get('name').trim(), phone: d.get('phone').trim() }); save(); render(); });
+  delegate('data-del-person', (id) => { S.people = S.people.filter((p) => p.id !== id); });
+  on('#safety', 'input', (e) => { S.safety[e.target.name] = e.target.value; save(); });
+  on('#set-buzz', 'change', (e) => localStorage.setItem('hh-buzz', e.target.checked ? 'on' : 'off'));
+  on('#set-blocks', 'change', (e) => { S.nudgeBlocks = e.target.checked; save(); });
+  on('#redo', 'click', () => { S.onboarded = false; save(); location.hash = 'onboard'; render(); });
+  on('#export', 'click', () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' })); a.download = 'handhold-data.json'; a.click(); });
+  on('#wipe', 'click', () => { if (confirm('Delete all your Handhold data on this phone? This cannot be undone.')) { localStorage.removeItem(KEY); S = blank(); location.hash = ''; render(); } });
+};
+
+/* ================= reminders and block nudges (while the app is open) ================= */
+let toastTimer;
+function toast(msg, kind, link) {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status');
+  t.innerHTML = `<p>${esc(msg)}</p>${link ? `<a class="btn btn--small" href="#${link[0]}">${link[1]}</a>` : ''}`;
+  document.body.appendChild(t); Handhold.buzz(kind);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), 12000);
+  t.addEventListener('click', () => t.remove());
+  if (document.hidden && 'Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+    navigator.serviceWorker.ready.then((r) => r.showNotification('Handhold', { body: msg, icon: 'icon-180.png', vibrate: Handhold.PATTERNS[kind], tag: msg }));
+  }
+}
+function tick() {
+  const k = today(), hhmm = toHHMM(nowMin());
+  const fired = JSON.parse(localStorage.getItem('hh-fired') || '{}');
+  if (fired.day !== k) { fired.day = k; fired.ids = []; }
+  for (const r of S.reminders) {
+    if (r.time === hhmm && !fired.ids.includes(r.id)) {
+      fired.ids.push(r.id);
+      toast(r.label, r.kind, r.kind === 'wellbeing' ? ['checkin', 'Check in'] : null);
+    }
+  }
+  if (S.nudgeBlocks && S.schedule && S.schedule.date === k) {
+    S.schedule.blocks.forEach((b, i) => {
+      const id = 'b' + i;
+      if (b.start === hhmm && !b.done && !fired.ids.includes(id)) { fired.ids.push(id); toast(b.type === 'break' ? 'Break time. Step away for a bit.' : `Next up: ${b.title}`, b.type === 'care' || b.type === 'meal' ? 'wellbeing' : 'reminder', ['today', 'Open plan']); }
+    });
+  }
+  localStorage.setItem('hh-fired', JSON.stringify(fired));
+}
+setInterval(tick, 20000); tick();
+
+(() => {
+  const q = new URLSearchParams(location.search);
+  const cs = q.get('plus');
+  if (cs === 'demo' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) { P = { status: 'trialing', until: Math.floor(Date.now() / 1000) + 14 * 86400, demo: true }; savePlus(); }
+  else if (cs) {
+    plusApi({ action: 'verify', session: cs }).then((j) => { P = { ...j, checked: Date.now() }; savePlus(); Handhold.buzz('done'); render(); }).catch(() => {});
+  } else if (P && P.pass && Date.now() - (P.checked || 0) > 6 * 36e5) {
+    plusApi({ action: 'status', pass: P.pass }).then((j) => { P = { ...P, ...j, checked: Date.now() }; savePlus(); render(); }).catch(() => {});
+  }
+  if (cs) history.replaceState(null, '', location.pathname + location.hash);
+})();
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+render();
+</script>
+</body>
+</html>

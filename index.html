@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Handhold: a hand to hold through the day</title>
+<meta name="description" content="Handhold is a free app that plans your day, checks how you're doing and helps you calm down, with your phone's vibration as a quiet nudge.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Figtree:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="handhold.css?v=2">
+<style>
+/* nav */
+.nav .container { display: flex; align-items: center; gap: var(--space-md); min-height: 68px; }
+.wordmark { display: inline-flex; align-items: center; gap: var(--space-xs); font: 500 var(--text-lg)/1 var(--font-display); text-decoration: none; margin-right: auto; color: var(--color-band-ink); }
+.wordmark img { width: 28px; height: 28px; border-radius: 8px; }
+.nav a.help { color: var(--color-band-ink); font-size: var(--text-sm); }
+
+/* hero: the evening drawn as light */
+.top { position: relative; background: var(--color-band); color: var(--color-band-ink); overflow: clip; }
+#evening { position: absolute; inset: 0; width: 100%; height: 100%; }
+.top > *:not(canvas) { position: relative; }
+.hero { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: center; min-height: calc(100svh - 68px); padding-block: var(--space-xl) var(--space-3xl); }
+.hero h1 { max-width: 11ch; }
+.hero .lead { margin-block: var(--space-lg) var(--space-xl); color: color-mix(in oklab, var(--color-band-ink) 78%, transparent); }
+.hero .btn--ghost { color: var(--color-band-ink); }
+.hero .btn--ghost:hover { background: color-mix(in oklab, var(--color-band-ink) 10%, transparent); }
+.hero .panel { max-width: 460px; justify-self: end; width: 100%; }
+.panel h2 { font-size: var(--text-xl); font-weight: 500; }
+@media (max-width: 56rem) { .hero { grid-template-columns: minmax(0, 1fr); gap: var(--space-xl); } .hero .panel { justify-self: start; } }
+
+section.block { padding-block: var(--section-gap-s); }
+.head { display: grid; gap: var(--space-md); margin-bottom: var(--space-xl); }
+
+/* vibration language */
+.buzz { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-md); }
+.buzz li { display: grid; gap: var(--space-md); align-content: start; }
+.pattern { display: flex; align-items: center; gap: var(--space-xs); height: 56px; padding-inline: var(--space-md); }
+.pattern i { display: block; height: 10px; border-radius: 5px; background: var(--color-accent); }
+.buzz h3 { font-size: var(--text-title); }
+@media (max-width: 56rem) { .buzz { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* free and private */
+.free { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: end; }
+.free .fig { font: 400 clamp(6rem, 14vw, 10rem)/0.9 var(--font-display); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.free ol { margin: 0; padding-left: 1.2em; display: grid; gap: var(--space-xs); color: var(--color-muted); }
+@media (max-width: 56rem) { .free { grid-template-columns: minmax(0, 1fr); } }
+
+.crisis .container { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-xl); align-items: center; padding-block: var(--space-2xl); }
+.crisis h2 { font-size: var(--text-display-s); }
+.crisis .btn { color: var(--color-ink); }
+@media (max-width: 56rem) { .crisis .container { grid-template-columns: minmax(0, 1fr); } }
+
+footer { padding-block: var(--section-gap-s) var(--space-xl); }
+.mast { font: 400 clamp(3.5rem, 13vw, 12rem)/0.9 var(--font-display); letter-spacing: -0.045em; margin-bottom: var(--space-xl); overflow-wrap: break-word; min-width: 0; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-lg); font-size: var(--text-sm); color: var(--color-muted); }
+.foot p { max-width: 60ch; }
+</style>
+</head>
+<body>
+<div class="top">
+  <canvas id="evening" aria-hidden="true"></canvas>
+  <nav class="nav" aria-label="Main">
+    <div class="container">
+      <a class="wordmark" href="./"><img src="icon.svg" alt="" width="28" height="28">Handhold</a>
+      <a class="help" href="#help">Need help now?</a>
+      <a class="btn btn--primary btn--small" href="app.html">Open the app</a>
+    </div>
+  </nav>
+  <header class="hero container">
+    <div>
+      <h1>A hand to hold, all day.</h1>
+      <p class="lead">Plans, check-ins and calm-down tools that shift with how you're doing.</p>
+      <div class="actions">
+        <a class="btn btn--primary" href="app.html">Start, it's free</a>
+        <a class="btn btn--ghost" href="#how">How it works</a>
+      </div>
+    </div>
+    <form class="panel" id="checkin" aria-labelledby="ci-head" onsubmit="return false">
+      <h2 id="ci-head">How are you, right now?</h2>
+      <div class="faders bed">
+        <div class="fader"><output for="f-stress" id="o-stress">5</output><div class="slot"><input type="range" id="f-stress" min="0" max="10" value="5" aria-label="Stress, 0 to 10"></div><label for="f-stress">Stress</label></div>
+        <div class="fader"><output for="f-energy" id="o-energy">5</output><div class="slot"><input type="range" id="f-energy" min="0" max="10" value="5" aria-label="Energy, 0 to 10"></div><label for="f-energy">Energy</label></div>
+        <div class="fader"><output for="f-mood" id="o-mood">5</output><div class="slot"><input type="range" id="f-mood" min="0" max="10" value="5" aria-label="Mood, 0 to 10"></div><label for="f-mood">Mood</label></div>
+      </div>
+      <div class="answer" aria-live="polite">
+        <p id="ci-answer">You're steady. A good moment for the next thing on your list.</p>
+        <div class="actions"><a class="btn btn--small" id="ci-go" href="app.html#today">Open today's plan</a></div>
+      </div>
+    </form>
+  </header>
+</div>
+
+<main>
+  <section id="how" class="block" aria-labelledby="how-head">
+    <div class="container">
+      <div class="head"><h2 id="how-head">What it does for you</h2></div>
+      <ul class="rows">
+        <li><h3>Plans your day</h3><p>Add your tasks and goals. Handhold drafts three schedules and you pick the one that fits.</p></li>
+        <li><h3>Checks in</h3><p>Three quick sliders for stress, energy and mood, plus last night's sleep. It answers with one next step.</p></li>
+        <li><h3>Calms you down</h3><p>Guided breathing, with your phone pulsing in time.</p></li>
+        <li><h3>Gives you a break</h3><p>A small game for when you need to step away, any time.</p></li>
+        <li><h3>Shows your progress</h3><p>A checklist for today, a week calendar and how your check-ins have moved.</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="buzz-head" style="padding-top: 0">
+    <div class="container">
+      <div class="head">
+        <h2 id="buzz-head">Your phone is the wearable</h2>
+        <p class="muted">Each kind of nudge has its own buzz, so you know what it is without looking. Works on Android; iPhone shows the nudge on screen.</p>
+      </div>
+      <ul class="buzz">
+        <li><div class="pattern bed" aria-hidden="true"><i style="width:14px"></i></div><h3>One short</h3><p class="muted">A reminder or a task.</p><button class="btn btn--small" data-buzz="reminder" type="button">Feel it</button></li>
+        <li><div class="pattern bed" aria-hidden="true"><i style="width:70px"></i></div><h3>One long</h3><p class="muted">A check on how you're doing.</p><button class="btn btn--small" data-buzz="wellbeing" type="button">Feel it</button></li>
+        <li><div class="pattern bed" aria-hidden="true"><i style="width:6px;opacity:.6"></i><i style="width:6px;opacity:.6"></i><i style="width:6px;opacity:.6"></i></div><h3>Soft pulses</h3><p class="muted">Breathing in time, a task done.</p><button class="btn btn--small" data-buzz="soft" type="button">Feel it</button></li>
+        <li><div class="pattern bed" aria-hidden="true"><i style="width:70px"></i><i style="width:70px"></i></div><h3>Two long</h3><p class="muted">Stress logged high. Time to breathe.</p><button class="btn btn--small" data-buzz="stress" type="button">Feel it</button></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="free-head" style="padding-top: 0">
+    <div class="container free">
+      <div>
+        <p class="fig" aria-hidden="true">$0</p>
+        <h2 id="free-head">Free, and it stays on your phone.</h2>
+        <p class="muted" style="margin-top: var(--space-md)">Want more planning and a look back at your weeks? Handhold Plus is $3.99 a month after 14 free days, no card to start. Help and crisis tools are always free.</p>
+      </div>
+      <div class="panel">
+        <p style="margin-bottom: var(--space-md)">No account and no ads. Your plans and check-ins are saved on this device only. To keep it on your home screen:</p>
+        <ol>
+          <li>iPhone: Share, then Add to Home Screen.</li>
+          <li>Android: the menu, then Install app.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="help" class="crisis" aria-labelledby="help-head">
+    <div class="container">
+      <h2 id="help-head">If you're thinking about ending your life, talk to someone now.</h2>
+      <div class="actions">
+        <a class="btn btn--primary" href="tel:988">Call 988</a>
+        <a class="btn" href="sms:988">Text 988</a>
+        <a class="btn" href="tel:911">Emergency, 911</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="container">
+    <p class="mast" aria-hidden="true">Handhold</p>
+    <div class="foot">
+      <p>Handhold supports you between people; it doesn't diagnose or treat anything and isn't a replacement for a doctor or therapist. 988 is the US Suicide and Crisis Lifeline.</p>
+      <a href="app.html">Open the app</a>
+    </div>
+  </div>
+</footer>
+
+<script src="haptics.js"></script>
+<script>
+/* check-in panel: the same rules the app uses */
+(() => {
+  const f = { stress: 5, energy: 5, mood: 5 };
+  const ans = document.getElementById('ci-answer'), go = document.getElementById('ci-go');
+  const say = () => {
+    const r = Handhold.advise(f);
+    ans.textContent = r.text; go.textContent = r.label; go.href = 'app.html#' + r.tab;
+  };
+  for (const k of Object.keys(f)) {
+    const i = document.getElementById('f-' + k), o = document.getElementById('o-' + k);
+    const set = () => { f[k] = +i.value; o.textContent = i.value; i.style.setProperty('--fill', i.value * 10 + '%'); say(); };
+    i.addEventListener('input', set); set();
+    i.addEventListener('change', () => Handhold.buzz('soft'));
+  }
+})();
+document.querySelectorAll('[data-buzz]').forEach((b) => b.addEventListener('click', () => Handhold.buzz(b.dataset.buzz)));
+
+/* the evening drawn as slow light: long soft lines and a far row of lit windows */
+(() => {
+  const c = document.getElementById('evening'), x = c.getContext('2d');
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--color-band-ink').trim();
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let W, H, d, lines, lights, vis = true, px = 0.5;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const size = () => {
+    d = Math.min(2, devicePixelRatio || 1); W = c.offsetWidth; H = c.offsetHeight; c.width = W * d; c.height = H * d;
+    lines = Array.from({ length: 26 }, () => ({ y: rnd(0.05, 0.75), len: rnd(0.15, 0.5), x: rnd(-0.5, 1), v: rnd(0.00004, 0.00012), a: rnd(0.04, 0.16) }));
+    lights = Array.from({ length: Math.round(W / 14) }, (_, i) => ({ x: i / (W / 14) + rnd(-0.004, 0.004), y: 0.9 + rnd(-0.012, 0.012), a: rnd(0.15, 0.7), p: rnd(0, 6.28) }));
+  };
+  const draw = (t) => {
+    x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); x.strokeStyle = ink; x.fillStyle = ink;
+    for (const l of lines) {
+      if (!reduce) { l.x += l.v * 16; if (l.x > 1.1) l.x = -l.len; }
+      const yy = l.y * H + (px - 0.5) * 18 * l.a * 6;
+      const g = x.createLinearGradient(l.x * W, 0, (l.x + l.len) * W, 0);
+      g.addColorStop(0, 'transparent'); g.addColorStop(0.5, ink); g.addColorStop(1, 'transparent');
+      x.globalAlpha = l.a; x.strokeStyle = g; x.lineWidth = 1; x.beginPath(); x.moveTo(l.x * W, yy); x.lineTo((l.x + l.len) * W, yy); x.stroke();
+    }
+    for (const p of lights) { x.globalAlpha = p.a * (reduce ? 1 : 0.75 + 0.25 * Math.sin(t / 1400 + p.p)); x.fillRect(p.x * W, p.y * H, 2, 2); }
+    x.globalAlpha = 1;
+  };
+  const loop = (t) => { if (vis && !document.hidden) draw(t); requestAnimationFrame(loop); };
+  size(); draw(0);
+  addEventListener('resize', size);
+  addEventListener('pointermove', (e) => { px = e.clientX / innerWidth; }, { passive: true });
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(c);
+  if (!reduce) requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
