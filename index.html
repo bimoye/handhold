@@ -13,6 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Figtree:wght@400;500&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#0a2329">
 <link rel="stylesheet" href="handhold.css?v=3">
+<link rel="stylesheet" href="extras.css">
 <style>
 /* nav */
 .nav .container { display: flex; align-items: center; gap: var(--space-md); min-height: 68px; }
@@ -80,6 +81,7 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
       <p class="lead">Plans, check-ins and calm-down tools that shift with how you're doing.</p>
       <div class="actions">
         <a class="btn btn--primary" href="app.html">Start, it's free</a>
+        <button class="btn" type="button" data-install="Handhold">Get it on your phone</button>
         <a class="btn btn--ghost" href="#how">How it works</a>
       </div>
     </div>
@@ -116,7 +118,7 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
     <div class="container">
       <div class="head">
         <h2 id="buzz-head">Your phone is the wearable</h2>
-        <p class="muted">Each kind of nudge has its own buzz, so you know what it is without looking. Works on Android; iPhone shows the nudge on screen.</p>
+        <p class="muted">Each kind of nudge has its own buzz, so you know what it is without looking. Android phones vibrate. iPhones don't let websites vibrate, so there it plays a soft thump instead.</p>
       </div>
       <ul class="buzz">
         <li><div class="pattern bed" aria-hidden="true"><i style="width:14px"></i></div><h3>One short</h3><p class="muted">A reminder or a task.</p><button class="btn btn--small" data-buzz="reminder" type="button">Feel it</button></li>
@@ -124,6 +126,7 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
         <li><div class="pattern bed" aria-hidden="true"><i style="width:6px;opacity:.6"></i><i style="width:6px;opacity:.6"></i><i style="width:6px;opacity:.6"></i></div><h3>Soft pulses</h3><p class="muted">Breathing in time, a task done.</p><button class="btn btn--small" data-buzz="soft" type="button">Feel it</button></li>
         <li><div class="pattern bed" aria-hidden="true"><i style="width:70px"></i><i style="width:70px"></i></div><h3>Two long</h3><p class="muted">Stress logged high. Time to breathe.</p><button class="btn btn--small" data-buzz="stress" type="button">Feel it</button></li>
       </ul>
+      <p class="muted" id="buzz-say" role="status" style="min-height: 1.6em; margin-top: var(--space-md)"></p>
     </div>
   </section>
 
@@ -135,12 +138,16 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
         <p class="muted" style="margin-top: var(--space-md)">Want more planning and a look back at your weeks? Handhold Plus is $3.99 a month after 14 free days, no card to start. Help and crisis tools are always free.</p>
       </div>
       <div class="panel">
-        <p style="margin-bottom: var(--space-md)">No account and no ads. Your plans and check-ins are saved on this device only. To keep it on your home screen:</p>
-        <ol>
-          <li>iPhone: Share, then Add to Home Screen.</li>
-          <li>Android: the menu, then Install app.</li>
-        </ol>
+        <p style="margin-bottom: var(--space-md)">No account and no ads. Your plans and check-ins are saved on this device only. Put it on your home screen and it opens like any other app.</p>
+        <button class="btn btn--primary" type="button" data-install="Handhold">Get the app</button>
       </div>
+    </div>
+  </section>
+
+  <section class="block" id="feedback" aria-labelledby="fb-head" style="padding-top: 0">
+    <div class="container">
+      <div class="head"><h2 id="fb-head">Help make it better</h2><p class="muted">This goes to the person who makes Handhold, so leave out private health details. It isn't watched around the clock. If you need help now, call or text 988.</p></div>
+      <div data-feedback="Handhold"></div>
     </div>
   </section>
 
@@ -174,6 +181,9 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
 
 <script src="haptics.js"></script>
 <script src="lights.js"></script>
+<script src="install.js"></script>
+<script src="feedback.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 <script type="module" src="glide.js"></script>
 <script>
 /* check-in panel: the same rules the app uses */
@@ -191,7 +201,7 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
     i.addEventListener('change', () => Handhold.buzz('soft'));
   }
 })();
-document.querySelectorAll('[data-buzz]').forEach((b) => b.addEventListener('click', () => Handhold.buzz(b.dataset.buzz)));
+document.querySelectorAll('[data-buzz]').forEach((b) => b.addEventListener('click', () => { const r = Handhold.buzz(b.dataset.buzz, true); document.getElementById('buzz-say').textContent = { buzz: 'Sent. If you felt nothing, check that your phone is not on Do Not Disturb or battery saver.', thump: 'Played as a thump. Turn your volume up and silent mode off to hear it.', none: 'This device cannot vibrate. Try it on a phone.', blocked: 'Your browser blocked it. Tap once more.' }[r] || ''; }));
 </script>
 </body>
 </html>

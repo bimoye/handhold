@@ -1,6 +1,6 @@
 // Handhold service worker: keeps the app working offline. Bump the version when files change.
-const V = 'handhold-v3';
-const FILES = ['./', 'index.html', 'app.html', 'handhold.css', 'tokens.css', 'base.css', 'haptics.js', 'lights.js', 'glide.js', 'icon.svg', 'icon-180.png', 'manifest.webmanifest'];
+const V = 'handhold-v4';
+const FILES = ['./', 'index.html', 'app.html', 'handhold.css', 'tokens.css', 'base.css', 'haptics.js', 'lights.js', 'install.js', 'feedback.js', 'extras.css', 'glide.js', 'icon.svg', 'icon-180.png', 'manifest.webmanifest'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {

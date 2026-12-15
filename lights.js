@@ -18,6 +18,7 @@
 
   function size() {
     const d = Math.min(2, devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight; if (!w || !h) return;
+    if (w === W && Math.abs(h - H) < 180) return;   // the phone's address bar sliding away is not a real resize
     c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0);
     if (Math.abs(w - W) > 40 || !all.length) all = Array.from({ length: Math.round(Math.min(120, 34 + w / 15) * (quiet ? 0.6 : 1)) }, () => { const z = Math.random() ** 1.6; return { hx: rnd(-0.03, 1.03), hy: rnd(0.02, 0.98), z, r: 7 + z * 44, p: rnd(0, 6.28), s: rnd(0.05, 0.13), x: 0, y: 0, vx: 0, vy: 0, w: Math.random() }; });
     W = w; H = h; for (const l of all) if (!l.x) { l.x = l.hx * W; l.y = l.hy * H; } draw(0);
@@ -52,7 +53,9 @@
   }
   function wake() { if (!raf && seen && !document.hidden && !still) raf = requestAnimationFrame(frame); }
   const touch = (e) => { const b = c.getBoundingClientRect(); if (e.clientY > b.bottom) return; if (hand.on < 0.05) { hand.x = e.clientX - b.left; hand.y = e.clientY - b.top; } hand.x += (e.clientX - b.left - hand.x) * 0.5; hand.y += (e.clientY - b.top - hand.y) * 0.5; hand.to = 1; hand.last = performance.now(); };
-  addEventListener('pointermove', touch, { passive: true }); addEventListener('pointerdown', touch, { passive: true });
+  // a finger that turns out to be scrolling is cancelled by the browser before this fires
+  let press = 0; const drop = () => clearTimeout(press);
+  addEventListener('pointermove', touch, { passive: true }); addEventListener('pointercancel', () => { drop(); hand.to = 0; }); addEventListener('pointerdown', (e) => { drop(); if (e.pointerType === 'touch') press = setTimeout(() => touch(e), 130); else touch(e); }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { hand.to = 0; });
   document.addEventListener('visibilitychange', () => { last = 0; wake(); });
   new ResizeObserver(size).observe(c);
