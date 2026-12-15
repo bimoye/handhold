@@ -11,20 +11,24 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500&family=Figtree:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="handhold.css?v=2">
+<meta name="theme-color" content="#0a2329">
+<link rel="stylesheet" href="handhold.css?v=3">
 <style>
 /* nav */
 .nav .container { display: flex; align-items: center; gap: var(--space-md); min-height: 68px; }
 .wordmark { display: inline-flex; align-items: center; gap: var(--space-xs); font: 500 var(--text-lg)/1 var(--font-display); text-decoration: none; margin-right: auto; color: var(--color-band-ink); }
 .wordmark img { width: 28px; height: 28px; border-radius: 8px; }
+.nav a { white-space: nowrap; }
+@media (max-width: 40rem) { .nav .container { gap: var(--space-sm); } .nav .btn { padding-inline: var(--space-sm); } }
+.hero .panel h2 { margin-bottom: var(--space-md); }
 .nav a.help { color: var(--color-band-ink); font-size: var(--text-sm); }
 
-/* hero: the evening drawn as light */
-.top { position: relative; background: var(--color-band); color: var(--color-band-ink); overflow: clip; }
-#evening { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* hero: the evening, full screen */
+.top { position: relative; background: linear-gradient(var(--color-band), var(--color-paper)); color: var(--color-band-ink); overflow: clip; }
+#lights { position: absolute; inset: 0; width: 100%; height: 100%; }
 .top > *:not(canvas) { position: relative; }
 .hero { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-2xl); align-items: center; min-height: calc(100svh - 68px); padding-block: var(--space-xl) var(--space-3xl); }
-.hero h1 { max-width: 11ch; }
+.hero h1 { max-width: 9ch; font-size: clamp(3.25rem, 6.6vw, 6.5rem); }
 .hero .lead { margin-block: var(--space-lg) var(--space-xl); color: color-mix(in oklab, var(--color-band-ink) 78%, transparent); }
 .hero .btn--ghost { color: var(--color-band-ink); }
 .hero .btn--ghost:hover { background: color-mix(in oklab, var(--color-band-ink) 10%, transparent); }
@@ -51,7 +55,7 @@ section.block { padding-block: var(--section-gap-s); }
 
 .crisis .container { display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: var(--space-xl); align-items: center; padding-block: var(--space-2xl); }
 .crisis h2 { font-size: var(--text-display-s); }
-.crisis .btn { color: var(--color-ink); }
+.crisis .btn--primary { color: var(--color-accent-ink); }
 @media (max-width: 56rem) { .crisis .container { grid-template-columns: minmax(0, 1fr); } }
 
 footer { padding-block: var(--section-gap-s) var(--space-xl); }
@@ -62,7 +66,7 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
 </head>
 <body>
 <div class="top">
-  <canvas id="evening" aria-hidden="true"></canvas>
+  <canvas id="lights" aria-hidden="true"></canvas>
   <nav class="nav" aria-label="Main">
     <div class="container">
       <a class="wordmark" href="./"><img src="icon.svg" alt="" width="28" height="28">Handhold</a>
@@ -169,6 +173,8 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
 </footer>
 
 <script src="haptics.js"></script>
+<script src="lights.js"></script>
+<script type="module" src="glide.js"></script>
 <script>
 /* check-in panel: the same rules the app uses */
 (() => {
@@ -180,44 +186,12 @@ footer { padding-block: var(--section-gap-s) var(--space-xl); }
   };
   for (const k of Object.keys(f)) {
     const i = document.getElementById('f-' + k), o = document.getElementById('o-' + k);
-    const set = () => { f[k] = +i.value; o.textContent = i.value; i.style.setProperty('--fill', i.value * 10 + '%'); say(); };
+    const set = () => { f[k] = +i.value; window.Lights?.set(f); o.textContent = i.value; i.style.setProperty('--fill', i.value * 10 + '%'); say(); };
     i.addEventListener('input', set); set();
     i.addEventListener('change', () => Handhold.buzz('soft'));
   }
 })();
 document.querySelectorAll('[data-buzz]').forEach((b) => b.addEventListener('click', () => Handhold.buzz(b.dataset.buzz)));
-
-/* the evening drawn as slow light: long soft lines and a far row of lit windows */
-(() => {
-  const c = document.getElementById('evening'), x = c.getContext('2d');
-  const ink = getComputedStyle(document.documentElement).getPropertyValue('--color-band-ink').trim();
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let W, H, d, lines, lights, vis = true, px = 0.5;
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const size = () => {
-    d = Math.min(2, devicePixelRatio || 1); W = c.offsetWidth; H = c.offsetHeight; c.width = W * d; c.height = H * d;
-    lines = Array.from({ length: 26 }, () => ({ y: rnd(0.05, 0.75), len: rnd(0.15, 0.5), x: rnd(-0.5, 1), v: rnd(0.00004, 0.00012), a: rnd(0.04, 0.16) }));
-    lights = Array.from({ length: Math.round(W / 14) }, (_, i) => ({ x: i / (W / 14) + rnd(-0.004, 0.004), y: 0.9 + rnd(-0.012, 0.012), a: rnd(0.15, 0.7), p: rnd(0, 6.28) }));
-  };
-  const draw = (t) => {
-    x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, W, H); x.strokeStyle = ink; x.fillStyle = ink;
-    for (const l of lines) {
-      if (!reduce) { l.x += l.v * 16; if (l.x > 1.1) l.x = -l.len; }
-      const yy = l.y * H + (px - 0.5) * 18 * l.a * 6;
-      const g = x.createLinearGradient(l.x * W, 0, (l.x + l.len) * W, 0);
-      g.addColorStop(0, 'transparent'); g.addColorStop(0.5, ink); g.addColorStop(1, 'transparent');
-      x.globalAlpha = l.a; x.strokeStyle = g; x.lineWidth = 1; x.beginPath(); x.moveTo(l.x * W, yy); x.lineTo((l.x + l.len) * W, yy); x.stroke();
-    }
-    for (const p of lights) { x.globalAlpha = p.a * (reduce ? 1 : 0.75 + 0.25 * Math.sin(t / 1400 + p.p)); x.fillRect(p.x * W, p.y * H, 2, 2); }
-    x.globalAlpha = 1;
-  };
-  const loop = (t) => { if (vis && !document.hidden) draw(t); requestAnimationFrame(loop); };
-  size(); draw(0);
-  addEventListener('resize', size);
-  addEventListener('pointermove', (e) => { px = e.clientX / innerWidth; }, { passive: true });
-  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(c);
-  if (!reduce) requestAnimationFrame(loop);
-})();
 </script>
 </body>
 </html>
