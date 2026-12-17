@@ -8,6 +8,15 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Handhold">
 <meta name="mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Handhold: a hand to hold through the day">
+<meta property="og:description" content="A free app that plans your day, checks how you’re doing and helps you calm down.">
+<meta property="og:url" content="https://handholdapp.vercel.app/app.html">
+<meta property="og:image" content="https://handholdapp.vercel.app/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Handhold’s first screen: A hand to hold, all day, beside sliders for stress, energy and mood">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -22,9 +31,9 @@ body { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
 #lights { position: fixed; top: 0; left: 0; width: 100%; height: 100vh; height: 100lvh; pointer-events: none; }
 .shell { position: relative; max-width: 720px; margin-inline: auto; padding: 0 var(--space-md); }
 .bar { display: flex; align-items: center; gap: var(--space-sm); min-height: 60px; padding-top: env(safe-area-inset-top); }
-.bar .wordmark { display: inline-flex; align-items: center; gap: var(--space-xs); font: 500 var(--text-lg)/1 var(--font-display); margin-right: auto; text-decoration: none; }
+.bar .wordmark { display: inline-flex; align-items: center; min-height: 44px; gap: var(--space-xs); font: 500 var(--text-lg)/1 var(--font-display); margin-right: auto; text-decoration: none; }
 .bar .wordmark img { width: 26px; height: 26px; border-radius: 7px; }
-.sos { color: var(--color-accent); font-weight: 500; font-size: var(--text-sm); }
+.sos { display: inline-flex; align-items: center; min-height: 44px; color: var(--color-accent); font-weight: 500; font-size: var(--text-sm); }
 
 .view { display: grid; gap: var(--space-lg); padding-block: var(--space-md) var(--space-xl); }
 .view > h1 { font-size: var(--text-display-s); max-width: 16ch; }
@@ -139,7 +148,7 @@ details summary:focus-visible { outline: 2px solid var(--color-focus); }
 
 <script src="haptics.js"></script>
 <script src="lights.js"></script>
-<button id="get-app" data-install="Handhold" hidden></button>
+<button id="get-app" class="visually-hidden" type="button" tabindex="-1" aria-hidden="true" data-install="Handhold" hidden>Get the app</button>
 <script src="install.js"></script>
 <script>
 /* ================= state ================= */
